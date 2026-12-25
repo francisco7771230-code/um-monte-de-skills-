@@ -1,0 +1,52 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Dança teste quadro a quadro</title>
+<meta name="claude:search" content="Animação original de um boneco em blocos dançando, com controle quadro a quadro, câmera lenta e pele de cebola. Serve para estudar curvas de aceleração e ritmo.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;--bg:#e8eef6;--ink:#17213a;--floor:#c3cfe2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141b2e;--ink:#e8eef6;--floor:#2b3858}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141b2e;--ink:#e8eef6;--floor:#2b3858}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif;max-width:640px;margin:auto}
+h1{font-size:22px;margin:0 0 8px}canvas{width:100%;display:block}input[type=range]{width:100%}
+button,select{font:inherit;padding:8px 14px;margin:4px 4px 4px 0}label{margin-left:6px}</style></head><body>
+<h1>Dança teste</h1><canvas id="c" width="640" height="480" aria-label="Boneco em blocos dançando"></canvas>
+<input id="s" type="range" min="0" max="269" value="0" aria-label="Quadro">
+<div><button id="p">Pausar</button><button id="a">Quadro anterior</button><button id="n">Próximo quadro</button>
+<select id="v" aria-label="Velocidade"><option value="1">Normal</option><option value=".25">Câmera lenta</option></select>
+<label><input type="checkbox" id="o"> Pele de cebola</label></div><p id="i" aria-live="off"></p>
+<script>
+const E={sine:t=>Math.sin(t*Math.PI/2),quad:t=>1-(1-t)**2,back:t=>{const c=1.70158,u=t-1;return 1+(c+1)*u**3+c*u*u}};
+// quadro, nome, [altura, agacho, tronco, braçoE, braçoD, pernaE, pernaD, cabeça], curva
+const K=[[0,'Parado',[0,0,0,10,-10,4,-4,0],'sine'],
+[24,'Antecipação',[0,26,-6,35,-35,14,-14,8],'sine'],
+[33,'Pulo',[80,-6,4,160,-160,22,-22,-10],'back'],
+[54,'Aterrissagem',[0,30,0,70,-70,18,-18,12],'quad'],
+[66,'Aponta à direita',[0,4,-14,30,-130,8,-16,-14],'back'],
+[96,'Aponta à esquerda',[0,4,14,130,-30,16,-8,14],'back'],
+[126,'Aponta à direita',[0,4,-14,30,-130,8,-16,-14],'back'],
+[150,'Recolhe',[0,22,0,-20,20,12,-12,6],'sine'],
+[162,'Braços em V',[14,0,0,145,-145,26,-26,0],'back'],
+[222,'Segura a pose',[10,2,3,150,-140,26,-26,6],'sine'],
+[270,'Volta',[0,0,0,10,-10,4,-4,0],'sine']];
+function pose(f){let i=1;while(K[i][0]<f)i++;const a=K[i-1],b=K[i],t=(f-a[0])/(b[0]-a[0]),e=E[b[3]](t);
+return{n:b[1],c:b[3],v:a[2].map((x,j)=>x+(b[2][j]-x)*e)}}
+const cv=document.getElementById('c'),g=cv.getContext('2d'),$=id=>document.getElementById(id);
+function box(x,y,ang,w,h,ox,oy,col){g.save();g.translate(x,y);g.rotate(ang*Math.PI/180);g.fillStyle=col;g.fillRect(ox,oy,w,h);g.restore()}
+function draw(f,al){const[h,sq,tr,le,ri,ll,lr,hd]=pose(f).v;g.globalAlpha=al;
+const hy=330-h+sq,leg=110-sq;
+box(294,hy,ll,36,leg,-18,0,'#2f6f4e');box(346,hy,lr,36,leg,-18,0,'#2f6f4e');
+g.save();g.translate(320,hy);g.rotate(tr*Math.PI/180);
+box(0,0,0,90,108,-45,-108,'#2d6cdf');
+box(-62,-100,le,32,104,-16,-8,'#f2c14e');box(62,-100,ri,32,104,-16,-8,'#f2c14e');
+box(0,-110,hd,64,58,-32,-58,'#f2c14e');g.save();g.translate(0,-110);g.rotate(hd*Math.PI/180);g.fillStyle='#17213a';
+g.fillRect(-15,-38,7,10);g.fillRect(9,-38,7,10);g.fillRect(-13,-17,26,5);g.restore();g.restore();g.globalAlpha=1}
+let f=0,play=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=null;
+function render(){const q=Math.floor(f);g.clearRect(0,0,640,480);
+g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--floor');g.fillRect(60,440,520,8);
+if($('o').checked)for(const d of[12,8,4])draw((q-d+270)%270,.18);draw(q,1);
+if(q>=162&&q<173){g.fillStyle=`rgba(255,255,255,${1-(q-162)/11})`;g.fillRect(0,0,640,480)}
+const p=pose(q);$('s').value=q;$('i').textContent=`Quadro ${q} de 269 (60 por segundo). Movimento: ${p.n}. Curva: ${p.c} out.`;
+$('p').textContent=play?'Pausar':'Tocar'}
+function loop(t){if(play&&last!==null)f=(f+Math.min(t-last,100)*.06*$('v').value)%270;last=t;render();requestAnimationFrame(loop)}
+$('p').onclick=()=>play=!play;
+const step=d=>{play=false;f=(Math.floor(f)+d+270)%270};$('a').onclick=()=>step(-1);$('n').onclick=()=>step(1);
+$('s').oninput=e=>{play=false;f=+e.target.value};requestAnimationFrame(loop);
+</script></body></html>
